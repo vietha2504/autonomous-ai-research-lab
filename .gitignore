@@ -16,3 +16,8 @@ logs/*
 
 # Keep folder structure
 !.gitkeep
+
+# Research project data - private by default
+projects/*/03_data/raw/
+projects/*/03_data/processed/
+projects/*/05_outputs/
