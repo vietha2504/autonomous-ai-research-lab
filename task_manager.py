@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from state_store import StateStore
+from storage_interface import StorageInterface
 
 
 class TaskManager:
@@ -13,12 +14,14 @@ class TaskManager:
         "running",
         "completed",
         "failed",
-        "blocked"
+        "blocked",
+        "requires_review"
     }
 
     ALLOWED_TRANSITIONS = {
         "pending": {"running", "blocked"},
-        "running": {"completed", "failed", "blocked"},
+        "running": {"completed", "failed", "blocked", "requires_review"},
+        "requires_review": {"completed", "blocked"},
         "blocked": {"pending", "running"},
         "failed": {"pending"},
         "completed": set()
@@ -26,8 +29,12 @@ class TaskManager:
 
     VALID_PRIORITIES = {"low", "normal", "high", "critical"}
 
-    def __init__(self, project_dir):
-        self.store = StateStore(project_dir)
+    def __init__(
+        self,
+        project_dir,
+        store: StorageInterface | None = None
+    ):
+        self.store = store if store is not None else StateStore(project_dir)
 
     @staticmethod
     def _now():
@@ -168,6 +175,39 @@ class TaskManager:
                 "task_id": task_id,
                 "old_status": old_status,
                 "new_status": "completed"
+            })
+
+        return task
+
+    def approve_task(self, task_id, approved_by="human_researcher"):
+        """Approve a reviewed task and mark it completed."""
+
+        now = self._now()
+
+        with self.store.transaction() as state:
+            task = state["tasks"].get(task_id)
+
+            if task is None:
+                raise KeyError(f"Task not found: {task_id}")
+
+            if task["status"] != "requires_review":
+                raise ValueError(
+                    "Only tasks awaiting human review can be approved."
+                )
+
+            task["status"] = "completed"
+            task["updated_at"] = now
+            task["human_approval"] = {
+                "approved": True,
+                "approved_by": approved_by,
+                "approved_at": now
+            }
+
+            state["history"].append({
+                "timestamp": now,
+                "event": "task_human_approved",
+                "task_id": task_id,
+                "approved_by": approved_by
             })
 
         return task

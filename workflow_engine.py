@@ -3,13 +3,18 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from state_store import StateStore
+from storage_interface import StorageInterface
 
 
 class WorkflowEngine:
     """Create, persist, and coordinate research workflows."""
 
-    def __init__(self, project_dir):
-        self.store = StateStore(project_dir)
+    def __init__(
+        self,
+        project_dir,
+        store: StorageInterface | None = None
+    ):
+        self.store = store if store is not None else StateStore(project_dir)
 
     @staticmethod
     def _now():

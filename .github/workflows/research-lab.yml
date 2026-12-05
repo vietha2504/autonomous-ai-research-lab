@@ -1,0 +1,65 @@
+name: Research Lab - Cloud Validation
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+    branches: [master, main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate Research Lab
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Compile project Python files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import py_compile
+
+          excluded = {".git", ".venv", "__pycache__"}
+
+          files = [
+              path for path in Path(".").rglob("*.py")
+              if not any(part in excluded for part in path.parts)
+          ]
+
+          for path in files:
+              py_compile.compile(str(path), doraise=True)
+
+          print(f"Python compilation: PASS ({len(files)} files)")
+          PY
+
+      - name: Verify core imports
+        run: |
+          python -c "from storage_interface import StorageInterface"
+          python -c "from task_manager import TaskManager"
+          python -c "from workflow_engine import WorkflowEngine"
+          python -c "from providers import AIClient, GeminiProvider, ProviderManager"
+          python -c "from agents import CentralOrchestrator, LiteratureReviewAgent, DataAnalysisAgent, ResearchCriticAgent"
+          python -c "from execution_engine import ExecutionEngine"
+          python -c "from verification_engine import VerificationEngine"
+          python -c "from research_runtime import ResearchRuntime"
+          python -c "from research_memory import ResearchMemory"
+          python -c "from monitoring import ResearchMonitor"
+          echo "Core imports: PASS"
