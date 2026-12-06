@@ -280,6 +280,26 @@ class LiteratureReviewWorkflowTests(unittest.TestCase):
         self.assertIn("missing_source_ids", {issue["type"] for issue in issues})
         self.assertEqual(analysis["findings"][0]["validation_status"], "needs_validation")
 
+    def test_agent_accepts_uncited_claim_only_with_explicit_uncertainty_label(self):
+        analysis = {"findings": [
+            {"text": "Labelled conjecture.", "evidence_basis": "insufficient",
+             "uncertainty_label": "hypothesis"},
+            {"text": "Bogus label.", "evidence_basis": "insufficient",
+             "uncertainty_label": "certain"},
+        ]}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, {"crossref:known"})
+        self.assertEqual(analysis["findings"][0]["validation_status"], "hypothesis")
+        self.assertEqual(analysis["findings"][1]["validation_status"], "needs_validation")
+        self.assertEqual(
+            [i["type"] for i in issues if i.get("section") == "findings"].count("missing_source_ids"), 1)
+
+    def test_no_document_or_prompt_forbids_ai_manuscript_drafting(self):
+        root = Path(__file__).resolve().parent.parent
+        for rel in ("agents/data_agent.py", "docs/AI_USAGE_REGISTER.md"):
+            text = (root / rel).read_text(encoding="utf-8").lower()
+            self.assertNotIn("never write text intended for direct inclusion", text)
+            self.assertNotIn("must not write, rewrite, or paraphrase", text)
+
     def test_agent_does_not_citation_validate_operational_process_notes(self):
         analysis = {"process_notes": ["Crossref returned five records."]}
         issues = LiteratureReviewAgent._validate_analysis(analysis, set())

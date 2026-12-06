@@ -23,7 +23,9 @@ manuscript prose. Return valid JSON with an evidence_map and arrays named
 themes, theoretical_frameworks, methods, findings, limitations, research_gaps,
 literature_establishes, evidence_suggests, remains_uncertain,
 further_investigation, and insufficient_information. Every academic-claim item
-must include text, source_ids, and evidence_basis. For methods, explain fit to
+must include text, source_ids, and evidence_basis. A claim that cannot cite
+a supplied source_id must instead carry uncertainty_label set to one of
+unverified, hypothesis, or needs_validation. For methods, explain fit to
 the question only when the supplied evidence supports that assessment.
 """
 
@@ -37,6 +39,7 @@ the question only when the supplied evidence supports that assessment.
         "literature_establishes", "evidence_suggests", "remains_uncertain",
         "further_investigation",
     }
+    UNCERTAINTY_LABELS = {"unverified", "hypothesis", "needs_validation"}
     OPERATIONAL_SECTIONS = {
         "insufficient_information", "full_text_status", "process_notes",
         "search_scope", "evidence_access", "provisional", "systematic_review",
@@ -81,11 +84,16 @@ the question only when the supplied evidence supports that assessment.
                     item["validation_status"] = "needs_validation"
                     continue
                 if not source_ids:
+                    label = item.get("uncertainty_label")
+                    item["source_link_status"] = "missing"
+                    if label in cls.UNCERTAINTY_LABELS:
+                        # Explicitly labelled as unsupported: transparent, not a citation failure.
+                        item["validation_status"] = label
+                        continue
                     issues.append({
                         "type": "missing_source_ids",
                         "section": section,
                     })
-                    item["source_link_status"] = "missing"
                     item["validation_status"] = "needs_validation"
                 if item.get("evidence_basis") not in {
                     "abstract", "metadata_only", "mixed", "insufficient"

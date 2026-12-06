@@ -69,13 +69,13 @@ AI must not:
 - Conceal AI involvement where disclosure is required, or make consequential research
   decisions without the researcher's review and approval.
 
-### 7.4. AI Usage Transparency
+### 7.3. AI Usage Transparency
 - Record all substantive AI assistance in the AI Usage Register.
 - Preserve relevant prompts, outputs, tool names, model versions, and dates where practical.
 - Check the target journal's AI policy before manuscript submission.
 - Disclose AI use whenever required by the journal, institution, or applicable research policy.
 
-### 7.5. Non-Negotiable Rule
+### 7.4. Authorship and Accountability
 
 AI is a research assistant, not an academic author.
 
