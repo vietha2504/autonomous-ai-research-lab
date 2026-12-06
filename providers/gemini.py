@@ -2,6 +2,7 @@
 
 from config.settings import settings
 from providers.base import ProviderResponse
+from governance import GovernanceGate
 
 
 class GeminiProvider:
@@ -24,8 +25,17 @@ class GeminiProvider:
         model: str,
         system_instruction: str | None = None,
         temperature: float = 0.2,
-        max_output_tokens: int = 4096
+        max_output_tokens: int = 4096,
+        data_classification: str | None = None,
+        external_ai_authorized: bool = False,
+        privacy_basis_confirmed: bool = False
     ) -> ProviderResponse:
+
+        GovernanceGate.authorize(
+            data_classification,
+            external_ai_authorized=external_ai_authorized,
+            privacy_basis_confirmed=privacy_basis_confirmed
+        )
 
         if not isinstance(prompt, str) or not prompt.strip():
             raise ValueError("Prompt cannot be empty.")

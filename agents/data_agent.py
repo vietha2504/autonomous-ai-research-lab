@@ -1,6 +1,7 @@
 ﻿from datetime import datetime, timezone
 
 from agents.base import AgentResult, ResearchAgent
+from governance import GovernanceGate
 
 
 class DataAnalysisAgent(ResearchAgent):
@@ -39,24 +40,11 @@ inputs or available tools establish that this actually happened.
 
         classification = task.get("data_classification")
 
-        if classification not in {
-            "public", "internal", "confidential", "restricted"
-        }:
-            raise ValueError(
-                "A valid data classification is required. "
-                "Unknown classifications must be reviewed by a human."
-            )
-
-        if classification in {"confidential", "restricted"}:
-            if task.get("external_ai_authorized") is not True:
-                raise PermissionError(
-                    "External AI use has not been explicitly authorized."
-                )
-
-            if task.get("privacy_basis_confirmed") is not True:
-                raise PermissionError(
-                    "The applicable privacy and legal basis has not been confirmed."
-                )
+        GovernanceGate.authorize(
+            classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
+        )
 
         data_summary = task.get("data_summary")
 
@@ -86,7 +74,10 @@ inputs or available tools establish that this actually happened.
         response = self.ai_client.generate(
             prompt=prompt,
             model=self.model,
-            system_instruction=self.SYSTEM_INSTRUCTION
+            system_instruction=self.SYSTEM_INSTRUCTION,
+            data_classification=classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
         )
 
         return AgentResult(
@@ -107,6 +98,8 @@ inputs or available tools establish that this actually happened.
                 "agent_role": "data_analysis",
                 "approved_analysis_plan": analysis_plan,
                 "data_classification": classification,
+                "external_ai_authorized": task.get("external_ai_authorized", False),
+                "privacy_basis_confirmed": task.get("privacy_basis_confirmed", False),
                 "provider": response.provider,
                 "model": response.model
             },

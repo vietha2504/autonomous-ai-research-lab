@@ -1,6 +1,7 @@
 ﻿from providers.manager import ProviderManager
 from providers.usage import UsageTracker
 from providers.base import ProviderResponse
+from governance import GovernanceGate
 
 
 class AIClient:
@@ -24,16 +25,28 @@ class AIClient:
         model: str,
         system_instruction: str | None = None,
         temperature: float = 0.2,
-        max_output_tokens: int = 4096
+        max_output_tokens: int = 4096,
+        data_classification: str | None = None,
+        external_ai_authorized: bool = False,
+        privacy_basis_confirmed: bool = False
     ) -> ProviderResponse:
         """Generate a response and record its usage."""
+
+        GovernanceGate.authorize(
+            data_classification,
+            external_ai_authorized=external_ai_authorized,
+            privacy_basis_confirmed=privacy_basis_confirmed
+        )
 
         result = self.provider_manager.generate(
             prompt=prompt,
             model=model,
             system_instruction=system_instruction,
             temperature=temperature,
-            max_output_tokens=max_output_tokens
+            max_output_tokens=max_output_tokens,
+            data_classification=data_classification,
+            external_ai_authorized=external_ai_authorized,
+            privacy_basis_confirmed=privacy_basis_confirmed
         )
 
         self.usage_tracker.record(

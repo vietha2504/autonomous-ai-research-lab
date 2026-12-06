@@ -1,6 +1,9 @@
 ﻿from providers.base import ProviderResponse
 
 
+from governance import GovernanceGate
+
+
 class ProviderSwitchApprovalRequired(RuntimeError):
     """Raised when switching AI providers requires human approval."""
 
@@ -29,9 +32,18 @@ class ProviderManager:
         model: str,
         system_instruction: str | None = None,
         temperature: float = 0.2,
-        max_output_tokens: int = 4096
+        max_output_tokens: int = 4096,
+        data_classification: str | None = None,
+        external_ai_authorized: bool = False,
+        privacy_basis_confirmed: bool = False
     ) -> ProviderResponse:
         """Generate a response using the primary provider."""
+
+        GovernanceGate.authorize(
+            data_classification,
+            external_ai_authorized=external_ai_authorized,
+            privacy_basis_confirmed=privacy_basis_confirmed
+        )
 
         try:
             result = self.primary_provider.generate(
@@ -39,7 +51,10 @@ class ProviderManager:
                 model=model,
                 system_instruction=system_instruction,
                 temperature=temperature,
-                max_output_tokens=max_output_tokens
+                max_output_tokens=max_output_tokens,
+                data_classification=data_classification,
+                external_ai_authorized=external_ai_authorized,
+                privacy_basis_confirmed=privacy_basis_confirmed
             )
 
             self.last_primary_error = None
@@ -65,5 +80,8 @@ class ProviderManager:
                 model=model,
                 system_instruction=system_instruction,
                 temperature=temperature,
-                max_output_tokens=max_output_tokens
+                max_output_tokens=max_output_tokens,
+                data_classification=data_classification,
+                external_ai_authorized=external_ai_authorized,
+                privacy_basis_confirmed=privacy_basis_confirmed
             )

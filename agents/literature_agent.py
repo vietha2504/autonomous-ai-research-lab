@@ -1,6 +1,7 @@
 ﻿from datetime import datetime, timezone
 
 from agents.base import AgentResult, ResearchAgent
+from governance import GovernanceGate
 
 
 class LiteratureReviewAgent(ResearchAgent):
@@ -41,6 +42,13 @@ verification.
         if not isinstance(research_question, str) or not research_question.strip():
             raise ValueError("A research_question is required.")
 
+        classification = task.get("data_classification")
+        GovernanceGate.authorize(
+            classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
+        )
+
         prompt = (
             f"Research question:\n{research_question}\n\n"
             f"Task instructions:\n{task.get('instructions', 'Assess relevant literature.')}\n\n"
@@ -53,7 +61,10 @@ verification.
         response = self.ai_client.generate(
             prompt=prompt,
             model=self.model,
-            system_instruction=self.SYSTEM_INSTRUCTION
+            system_instruction=self.SYSTEM_INSTRUCTION,
+            data_classification=classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
         )
 
         return AgentResult(
@@ -72,6 +83,9 @@ verification.
             requires_human_review=True,
             methodology={
                 "agent_role": "literature_review",
+                "data_classification": classification,
+                "external_ai_authorized": task.get("external_ai_authorized", False),
+                "privacy_basis_confirmed": task.get("privacy_basis_confirmed", False),
                 "model": response.model,
                 "provider": response.provider
             },
