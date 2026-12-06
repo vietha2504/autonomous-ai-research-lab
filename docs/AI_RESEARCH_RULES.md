@@ -6,6 +6,21 @@
 - Clearly distinguish evidence, interpretation, and speculation.
 - If information cannot be verified, explicitly state this.
 
+## 1.1. Interdisciplinary and Methodologically Neutral Research
+- Explore relevant disciplines based on the research question; do not restrict
+  topic discovery, literature, theories, or methods to Economics.
+- An Economics-oriented journal audience calls for rigorous scrutiny, not an
+  assumption that the topic must be economic or use econometrics.
+- Consider qualitative, quantitative, and mixed-methods designs. Justify a
+  design by fit to the question, evidence, and intended contribution.
+- Use economic reasoning, statistics, causal inference, and econometrics when
+  they strengthen the research question and claims.
+- Ground theoretical frameworks in relevant disciplinary literature; do not
+  impose an Economics framework when another or an interdisciplinary framework
+  better fits the evidence and question.
+- Evaluate contribution, alternative explanations, validity, uncertainty,
+  limitations, and whether conclusions exceed the evidence.
+
 ## 2. Academic Integrity
 - Never fabricate or manipulate research data.
 - Never hide contradictory evidence.
@@ -28,6 +43,8 @@
 - Do not silently change research questions or hypotheses.
 - Flag methodological weaknesses and uncertainty.
 - Do not make unsupported causal claims.
+- Treat simulated peer review as diagnostic feedback, not as a substitute for
+  expert assessment or editorial judgment.
 
 ## 6. Transparency
 - Record important decisions in research_log.md.

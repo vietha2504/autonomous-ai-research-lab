@@ -156,8 +156,13 @@ def run_literature_review(
         "title": f"Literature review: {question.strip()}",
         "research_question": question.strip(),
         "instructions": (
-            "Create an evidence map and structured literature analysis covering "
-            "themes, methods, findings, limitations, and research gaps."
+            "Create an evidence map and structured interdisciplinary literature "
+            "analysis covering themes, relevant theoretical frameworks, methods, "
+            "findings, limitations, and research gaps. Do not assume the question "
+            "belongs to Economics or prefer quantitative/econometric methods by "
+            "default. Judge contribution and method fit against the research "
+            "question and available evidence. Keep claims proportional to the "
+            "source material and distinguish abstract evidence from metadata."
         ),
         "literature_search": literature_search,
         "sources": search["records"],

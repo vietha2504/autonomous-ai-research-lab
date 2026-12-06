@@ -1,7 +1,15 @@
 # Autonomous AI Research Lab
 
-An AI-assisted research environment focused on rigorous,
-reproducible, and transparent academic research.
+An interdisciplinary AI research collaborator for developing rigorous,
+original, reproducible academic research across relevant disciplines. Work may
+engage an Economics-oriented journal audience without being restricted to
+Economics topics, theories, or methods. The target is research that can withstand
+demanding peer review through clear questions, defensible evidence, appropriate
+methods, and conclusions proportional to the evidence.
+
+See [Product mission and research standards](docs/PRODUCT_MISSION.md) for the
+development priorities, research workflow, reviewer simulation, and acceptance
+criteria.
 
 ## Literature review (Crossref + ResearchRuntime)
 
