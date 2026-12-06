@@ -12,7 +12,8 @@ Its purpose is to support transparency, accountability, and research reproducibi
 - Do not record confidential information, passwords, API keys, or identifiable participant data in this register.
 - Preserve relevant prompts and outputs separately when appropriate and permitted.
 - Human verification is required before any AI-assisted result is used.
-- AI must not write, rewrite, or paraphrase academic manuscript content under this project's strict human authorship policy.
+- AI may assist with outlining, drafting, rewriting, and editing manuscript text (see docs/AI_RESEARCH_RULES.md section 7); record such assistance here.
+- AI is not an author. The researcher must verify and approve all content, remains accountable for it, and must follow the target journal's and institution's AI disclosure and authorship policies.
 
 ## Usage Record Template
 
