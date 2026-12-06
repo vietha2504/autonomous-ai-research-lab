@@ -20,4 +20,5 @@ logs/*
 # Research project data - private by default
 projects/*/03_data/raw/
 projects/*/03_data/processed/
+projects/*/03_data/metadata/literature_reviews/
 projects/*/05_outputs/
