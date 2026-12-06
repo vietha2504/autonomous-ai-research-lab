@@ -53,8 +53,12 @@ class CrossrefClientTests(unittest.TestCase):
         self.assertEqual(result["records"][0]["authors"], ["Alex Researcher"])
         self.assertEqual(result["records"][0]["year"], 2024)
         self.assertEqual(result["records"][0]["evidence_basis"], "abstract")
+        self.assertEqual(result["records"][0]["evidence_access_level"], "abstract_level")
+        self.assertFalse(result["records"][0]["full_text_accessed"])
+        self.assertFalse(result["records"][0]["full_text_reviewed"])
         self.assertEqual(result["records"][0]["abstract"], "Interview study findings.")
         self.assertEqual(result["records"][1]["evidence_basis"], "metadata_only")
+        self.assertEqual(result["records"][1]["evidence_access_level"], "metadata_only")
         self.assertIsNone(result["records"][1]["doi"])
         self.assertIsNone(result["records"][1]["year"])
         self.assertEqual(result["records"][1]["authors"], [])
@@ -145,6 +149,10 @@ class LiteratureReviewWorkflowTests(unittest.TestCase):
             "findings": [],
             "limitations": [],
             "research_gaps": [],
+            "literature_establishes": [],
+            "evidence_suggests": [],
+            "remains_uncertain": [],
+            "further_investigation": [],
             "insufficient_information": [],
             "full_text_status": "No full text was retrieved or read.",
         }
@@ -184,6 +192,10 @@ class LiteratureReviewWorkflowTests(unittest.TestCase):
         search_record = json.loads(search_path.read_text(encoding="utf-8"))
         self.assertEqual(search_record["records"][0]["doi"], "10.1234/example")
         self.assertEqual(search_record["research_question"], task["inputs"]["research_question"])
+        self.assertEqual(search_record["evidence_access"]["abstract_level_records"], 1)
+        self.assertEqual(search_record["evidence_access"]["full_text_reviewed_records"], 0)
+        self.assertTrue(search_record["evidence_access"]["provisional"])
+        self.assertFalse(search_record["evidence_access"]["systematic_review"])
         self.assertTrue((search_path.parent / "analysis.json").is_file())
         self.assertFalse(task["outputs"]["agent_result"]["methodology"]["full_text_read"])
         retrieved_output = StringIO()
@@ -239,6 +251,71 @@ class LiteratureReviewWorkflowTests(unittest.TestCase):
         self.assertIn(
             {"type": "unknown_source_ids", "source_ids": ["crossref:not-found"]},
             result.issues,
+        )
+        claim = result.findings[0]["evidence_map"][0]
+        self.assertEqual(claim["source_link_status"], "unknown_source_ids")
+        self.assertEqual(claim["validation_status"], "needs_validation")
+
+    def test_agent_accepts_valid_source_ids_as_traceable_not_verified(self):
+        analysis = {"evidence_map": [{
+            "text": "The abstract concerns academic work.",
+            "source_ids": ["crossref:known"],
+            "evidence_basis": "abstract",
+        }]}
+        issues = LiteratureReviewAgent._validate_analysis(
+            analysis, {"crossref:known"}
+        )
+        self.assertFalse(any(issue["type"] == "unknown_source_ids" for issue in issues))
+        self.assertEqual(
+            analysis["evidence_map"][0]["validation_status"],
+            "source_linked_not_independently_verified",
+        )
+
+    def test_agent_marks_missing_source_ids_as_needing_validation(self):
+        analysis = {"findings": [{
+            "text": "A finding without traceable evidence.",
+            "evidence_basis": "abstract",
+        }]}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, {"crossref:known"})
+        self.assertIn("missing_source_ids", {issue["type"] for issue in issues})
+        self.assertEqual(analysis["findings"][0]["validation_status"], "needs_validation")
+
+    def test_agent_does_not_citation_validate_operational_process_notes(self):
+        analysis = {"process_notes": ["Crossref returned five records."]}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, set())
+        self.assertFalse(any(issue.get("section") == "process_notes" for issue in issues))
+
+    def test_agent_marks_insufficient_metadata_only_claims_as_needing_validation(self):
+        analysis = {"findings": [{
+            "text": "Potential finding inferred from title only.",
+            "source_ids": ["crossref:known"],
+            "evidence_basis": "metadata_only",
+        }]}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, {"crossref:known"})
+        self.assertIn("insufficient_evidence_for_claim", {issue["type"] for issue in issues})
+        self.assertEqual(analysis["findings"][0]["validation_status"], "needs_validation")
+
+    def test_agent_keeps_research_gap_claims_provisional_after_limited_search(self):
+        analysis = {"research_gaps": [{
+            "text": "The retrieved records may leave this question underexplored.",
+            "source_ids": ["crossref:known"],
+            "evidence_basis": "abstract",
+        }]}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, {"crossref:known"})
+        self.assertIn(
+            "limited_search_cannot_establish_research_gap",
+            {issue["type"] for issue in issues},
+        )
+        self.assertEqual(
+            analysis["research_gaps"][0]["validation_status"], "needs_validation"
+        )
+
+    def test_agent_flags_unrecognized_sections_for_review(self):
+        analysis = {"conclusion": "The literature proves the intervention works."}
+        issues = LiteratureReviewAgent._validate_analysis(analysis, set())
+        self.assertIn(
+            {"type": "unexpected_analysis_section", "section": "conclusion"},
+            issues,
         )
 
     def test_missing_gemini_key_saves_sources_but_does_not_fake_analysis(self):

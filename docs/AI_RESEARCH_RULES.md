@@ -50,32 +50,24 @@
 - Record important decisions in research_log.md.
 - Disclose limitations and missing information.
 - Make outputs traceable to their underlying sources and data.
-## 7. Strict Human Authorship Policy
+## 7. Responsible AI Assistance in Academic Writing
 
-### 7.1. Human Authorship
-- All academic manuscript content must be independently written by the human researcher.
-- AI must never draft, rewrite, paraphrase, or generate text intended for direct inclusion in an academic manuscript.
-- The researcher retains full responsibility for all arguments, interpretations, claims, and conclusions.
+### 7.1. Permitted Writing Support
+- AI may help develop outlines, prepare manuscript drafts, edit and rephrase text,
+  improve clarity and argumentation, and synthesize research results for discussion.
+- AI assistance is a writing and reasoning aid; it does not establish that claims,
+  interpretations, citations, or conclusions are accurate.
+- The researcher must review and approve all text, verify claims against evidence,
+  preserve appropriate attribution, and remain responsible for the final work.
 
-### 7.2. Permitted AI Activities
-AI may assist with:
-- Explaining research concepts and methodologies.
-- Identifying potential weaknesses in research design.
-- Critically reviewing researcher-written arguments.
-- Checking logical consistency and methodological rigor.
-- Helping locate and verify academic sources.
-- Explaining statistical methods and analytical procedures.
-- Supporting technical tasks such as coding and data processing, subject to human verification.
-- Asking questions that help the researcher develop their own reasoning.
-
-### 7.3. Prohibited AI Activities
+### 7.2. Non-Negotiable Research Integrity
 AI must not:
-- Write any part of an academic manuscript for submission.
-- Rewrite or paraphrase researcher-written manuscript passages.
-- Generate academic arguments or conclusions for direct adoption.
-- Fabricate evidence, data, citations, or research findings.
-- Make research decisions without explicit human approval.
-- Conceal its involvement in research activities.
+- Fabricate sources, citations, authors, DOIs, data, analyses, findings, or conclusions.
+- State unverified claims as established facts or present generated interpretation as
+  independently verified evidence.
+- Claim to have read or reviewed full text when only metadata or an abstract was accessed.
+- Conceal AI involvement where disclosure is required, or make consequential research
+  decisions without the researcher's review and approval.
 
 ### 7.4. AI Usage Transparency
 - Record all substantive AI assistance in the AI Usage Register.
@@ -87,4 +79,7 @@ AI must not:
 
 AI is a research assistant, not an academic author.
 
-Human intellectual contribution, academic writing, interpretation, and final judgment must remain with the researcher.
+The researcher remains accountable for the intellectual contribution, manuscript,
+interpretation, citations, and final judgment. AI must not be listed as an author.
+Follow the target journal's and institution's authorship, disclosure, and AI-use rules;
+these requirements may differ and must be checked before submission.

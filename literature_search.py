@@ -112,6 +112,9 @@ class CrossrefClient:
             "publisher": publishers,
             "abstract": abstract,
             "evidence_basis": "abstract" if abstract else "metadata_only",
+            "evidence_access_level": "abstract_level" if abstract else "metadata_only",
+            "full_text_accessed": False,
+            "full_text_reviewed": False,
             "full_text_read": False,
             "source_type": item.get("type") if isinstance(item.get("type"), str) else None,
         }

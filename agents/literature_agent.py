@@ -18,17 +18,29 @@ citations, DOIs, authors, methods, findings, theoretical frameworks, or results.
 Cite only supplied source IDs, and state when evidence is insufficient. Identify
 disciplines and theoretical frameworks only when supported by the records; do
 not restrict the question to Economics or assume that econometric methods are
-inherently superior. Do not draft manuscript text. Return valid JSON with an
-evidence_map and arrays named themes, theoretical_frameworks, methods, findings,
-limitations, research_gaps, and insufficient_information. Every analytical item
+inherently superior. This workflow returns structured analysis rather than
+manuscript prose. Return valid JSON with an evidence_map and arrays named
+themes, theoretical_frameworks, methods, findings, limitations, research_gaps,
+literature_establishes, evidence_suggests, remains_uncertain,
+further_investigation, and insufficient_information. Every academic-claim item
 must include text, source_ids, and evidence_basis. For methods, explain fit to
 the question only when the supplied evidence supports that assessment.
 """
 
     ANALYSIS_SECTIONS = (
         "evidence_map", "themes", "theoretical_frameworks", "methods", "findings",
-        "limitations", "research_gaps",
+        "limitations", "research_gaps", "literature_establishes",
+        "evidence_suggests", "remains_uncertain", "further_investigation",
     )
+    METADATA_INSUFFICIENT_SECTIONS = {
+        "theoretical_frameworks", "methods", "findings", "limitations", "research_gaps",
+        "literature_establishes", "evidence_suggests", "remains_uncertain",
+        "further_investigation",
+    }
+    OPERATIONAL_SECTIONS = {
+        "insufficient_information", "full_text_status", "process_notes",
+        "search_scope", "evidence_access", "provisional", "systematic_review",
+    }
 
     def __init__(self, ai_client, model):
         super().__init__("literature_review_agent")
@@ -38,6 +50,10 @@ the question only when the supplied evidence supports that assessment.
     @classmethod
     def _validate_analysis(cls, analysis, known_source_ids):
         issues = []
+        allowed_sections = set(cls.ANALYSIS_SECTIONS) | cls.OPERATIONAL_SECTIONS
+        for section in analysis:
+            if section not in allowed_sections:
+                issues.append({"type": "unexpected_analysis_section", "section": section})
         required_sections = cls.ANALYSIS_SECTIONS + (
             "insufficient_information", "full_text_status",
         )
@@ -55,22 +71,58 @@ the question only when the supplied evidence supports that assessment.
                 if not isinstance(item, dict):
                     issues.append({"type": "invalid_analysis_item", "section": section})
                     continue
+                malformed_claim = False
                 if not isinstance(item.get("text"), str) or not item["text"].strip():
                     issues.append({"type": "missing_analysis_text", "section": section})
+                    malformed_claim = True
                 source_ids = item.get("source_ids", [])
                 if not isinstance(source_ids, list):
                     issues.append({"type": "invalid_source_id_list", "section": section})
+                    item["validation_status"] = "needs_validation"
                     continue
+                if not source_ids:
+                    issues.append({
+                        "type": "missing_source_ids",
+                        "section": section,
+                    })
+                    item["source_link_status"] = "missing"
+                    item["validation_status"] = "needs_validation"
                 if item.get("evidence_basis") not in {
                     "abstract", "metadata_only", "mixed", "insufficient"
                 }:
                     issues.append({"type": "invalid_evidence_basis", "section": section})
-                invalid_source_ids.update(
-                    source_id
-                    for source_id in source_ids
-                    if not isinstance(source_id, str)
-                    or source_id not in known_source_ids
-                )
+                    malformed_claim = True
+                invalid_for_item = [
+                    source_id for source_id in source_ids
+                    if not isinstance(source_id, str) or source_id not in known_source_ids
+                ]
+                invalid_source_ids.update(str(source_id) for source_id in invalid_for_item)
+                if invalid_for_item:
+                    item["source_link_status"] = "unknown_source_ids"
+                    item["validation_status"] = "needs_validation"
+                elif source_ids:
+                    item["source_link_status"] = "linked_to_current_run"
+                    basis = item.get("evidence_basis")
+                    if section == "research_gaps":
+                        item["validation_status"] = "needs_validation"
+                        issues.append({
+                            "type": "limited_search_cannot_establish_research_gap",
+                            "section": section,
+                        })
+                        continue
+                    if (
+                        malformed_claim
+                        or basis == "insufficient"
+                        or (basis == "metadata_only" and section in cls.METADATA_INSUFFICIENT_SECTIONS)
+                    ):
+                        item["validation_status"] = "needs_validation"
+                        issues.append({
+                            "type": "insufficient_evidence_for_claim",
+                            "section": section,
+                        })
+                    else:
+                        # A source link is traceability, not truth verification.
+                        item["validation_status"] = "source_linked_not_independently_verified"
         if invalid_source_ids:
             issues.append({
                 "type": "unknown_source_ids",
@@ -80,6 +132,8 @@ the question only when the supplied evidence supports that assessment.
             issues.append({"type": "invalid_insufficient_information"})
         if not isinstance(analysis.get("full_text_status"), str):
             issues.append({"type": "invalid_full_text_status"})
+        # Operational notes describe the process, not academic claims, so they
+        # intentionally do not require source citations.
         return issues
 
     def execute(self, task: dict) -> AgentResult:
@@ -123,6 +177,13 @@ the question only when the supplied evidence supports that assessment.
             "Abstracts are abstract-level evidence; records without abstracts "
             "are metadata-only evidence. Full text is unavailable and unread. "
             "Do not infer methods, findings, or limitations from metadata alone. "
+            "This is a limited initial Crossref search, not a systematic or "
+            "comprehensive review. Qualify all synthesis by the retrieved "
+            "records, avoid claims about the whole literature, and mark every "
+            "research-gap claim as requiring further search and validation. "
+            "Use literature_establishes only for claims directly supported "
+            "within this limited corpus; use evidence_suggests, remains_uncertain, "
+            "and further_investigation to separate provisional interpretations. "
             "Use only supplied source_id values. State when evidence is not "
             "sufficient. Return valid JSON only."
         )
@@ -173,6 +234,11 @@ the question only when the supplied evidence supports that assessment.
                 "search_provider": search.get("provider"),
                 "search_query": search.get("search_query"),
                 "searched_at": search.get("searched_at"),
+                "record_count": len(sources),
+                "evidence_scope": search.get("evidence_scope"),
+                "evidence_access": search.get("evidence_access"),
+                "provisional": True,
+                "systematic_review": False,
                 "source_ids": sorted(known_source_ids),
                 "full_text_read": False,
                 "model": response.model,
