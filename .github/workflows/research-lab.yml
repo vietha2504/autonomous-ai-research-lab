@@ -63,3 +63,6 @@ jobs:
           python -c "from research_memory import ResearchMemory"
           python -c "from monitoring import ResearchMonitor"
           echo "Core imports: PASS"
+
+      - name: Run governance behavior tests
+        run: python -m unittest discover -s tests -v

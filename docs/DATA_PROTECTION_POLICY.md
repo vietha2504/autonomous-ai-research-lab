@@ -65,3 +65,11 @@ The human researcher retains responsibility for data integrity, analytical decis
 3. All cleaning, anonymization, coding, and transformation must take place in Processed Data.
 4. If any unexpected change to Raw Data is detected, processing must stop.
 5. Human approval is required before accepting any change to the original data.
+
+## 8. External AI Governance Gate
+
+- Every AI request must include one of: `public`, `internal`, `confidential`, or `restricted`.
+- Missing or unknown classifications are blocked before task inputs are persisted or sent to a provider.
+- `confidential` and `restricted` content requires explicit `external_ai_authorized` and `privacy_basis_confirmed` flags.
+- The gate is enforced by the shared AI client, provider manager, and Gemini HTTP provider. Provider fallback carries the same authorization context.
+- These flags are explicit task-level attestations; the system does not independently determine whether the legal or privacy basis is valid.

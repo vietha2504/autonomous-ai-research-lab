@@ -23,6 +23,9 @@ class AIProvider(Protocol):
         model: str,
         system_instruction: str | None = None,
         temperature: float = 0.2,
-        max_output_tokens: int = 4096
+        max_output_tokens: int = 4096,
+        data_classification: str | None = None,
+        external_ai_authorized: bool = False,
+        privacy_basis_confirmed: bool = False
     ) -> ProviderResponse:
         ...
