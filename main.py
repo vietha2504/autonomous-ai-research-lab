@@ -1,13 +1,25 @@
 """Command-line entry point for project integrity and runtime preflight."""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
+from agents import (
+    CentralOrchestrator,
+    DataAnalysisAgent,
+    LiteratureReviewAgent,
+    ResearchCriticAgent,
+)
 import data_integrity
 from config.settings import settings
+from execution_engine import ExecutionEngine
 from logging_config import setup_logger
+from providers import AIClient, GeminiProvider, ProviderManager, UsageTracker
+from research_runtime import ResearchRuntime
 from state_store import StateStore
+from task_manager import TaskManager
+from verification_engine import VerificationEngine
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -34,10 +46,30 @@ def build_parser():
     for command, help_text in (
         ("initialize", "Create a project's initial raw-data baseline."),
         ("verify", "Verify raw data against the existing project baseline."),
-        ("run", "Verify integrity before preparing the research runtime."),
+        ("run", "Verify integrity before running a research task."),
     ):
         command_parser = commands.add_parser(command, help=help_text)
         _add_project_arguments(command_parser)
+        if command == "run":
+            command_parser.add_argument(
+                "--task-file",
+                required=True,
+                help="JSON file containing one ResearchRuntime task.",
+            )
+            command_parser.add_argument(
+                "--agent-id",
+                required=True,
+                choices=(
+                    "literature_review_agent",
+                    "data_analysis_agent",
+                ),
+                help="Registered research agent to execute.",
+            )
+            command_parser.add_argument(
+                "--model",
+                required=True,
+                help="Gemini model name used by the selected agent and critic.",
+            )
 
     return parser
 
@@ -67,28 +99,55 @@ def _initialize_state_store(project_dir):
             return store.load()
 
 
-def start_research_runtime(project_dir):
-    """Prepare the existing project state after integrity preflight passes."""
+def start_research_runtime(project_dir, task_file, agent_id, model):
+    """Run one task through the existing ResearchRuntime after preflight."""
 
-    state = _initialize_state_store(project_dir)
+    task_path = Path(task_file).expanduser().resolve()
+    with task_path.open("r", encoding="utf-8") as task_stream:
+        task = json.load(task_stream)
+    if not isinstance(task, dict):
+        raise ValueError("Task JSON must contain an object.")
+
+    _initialize_state_store(project_dir)
+    ai_client = AIClient(
+        ProviderManager(GeminiProvider()),
+        usage_tracker=UsageTracker(),
+    )
+    orchestrator = CentralOrchestrator()
+    orchestrator.register_agent(LiteratureReviewAgent(ai_client, model))
+    orchestrator.register_agent(DataAnalysisAgent(ai_client, model))
+    orchestrator.register_agent(ResearchCriticAgent(ai_client, model))
+    task_manager = TaskManager(project_dir)
+    runtime = ResearchRuntime(
+        task_manager,
+        ExecutionEngine(orchestrator),
+        VerificationEngine(orchestrator),
+    )
+    result = runtime.run_task(agent_id, task)
     logger = setup_logger()
-
-    print("=" * 45)
-    print("AUTONOMOUS AI RESEARCH LAB")
-    print("=" * 45)
 
     logger.info("Research Lab started")
     logger.info(f"Project directory: {project_dir}")
-    logger.info(f"Research ID: {state['research_id']}")
+    logger.info(f"Research task ID: {result['task_id']}")
+    logger.info(f"Research task status: {result['status']}")
     logger.info(f"Environment: {settings.app_env}")
     logger.info("Data Integrity preflight: PASS")
-    logger.info("System status: READY")
-    print("Data Integrity preflight passed. Runtime is ready.")
-    print("No research task was executed; no task or workflow was supplied.")
+    print(
+        f"Research task {result['task_id']} finished with status "
+        f"{result['status']}; human review is required."
+    )
     return 0
 
 
-def run_project(project_dir=None, *, project_id=None, workflow_runner=None):
+def run_project(
+    project_dir=None,
+    *,
+    project_id=None,
+    task_file=None,
+    agent_id=None,
+    model=None,
+    workflow_runner=None,
+):
     """Verify project data before allowing runtime startup."""
 
     selected = _selected_project(project_dir, project_id)
@@ -103,10 +162,10 @@ def run_project(project_dir=None, *, project_id=None, workflow_runner=None):
         )
         return 1
 
-    runner = (
-        workflow_runner
-        if workflow_runner is not None
-        else start_research_runtime
+    runner = workflow_runner or (
+        lambda selected_project: start_research_runtime(
+            selected_project, task_file, agent_id, model
+        )
     )
     try:
         result = runner(selected)
@@ -140,7 +199,13 @@ def main(argv=None, *, workflow_runner=None):
     if arguments.command == "verify":
         return 0 if data_integrity.verify(project_dir=selected) else 1
 
-    return run_project(selected, workflow_runner=workflow_runner)
+    return run_project(
+        selected,
+        task_file=arguments.task_file,
+        agent_id=arguments.agent_id,
+        model=arguments.model,
+        workflow_runner=workflow_runner,
+    )
 
 
 if __name__ == "__main__":

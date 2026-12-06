@@ -1,6 +1,5 @@
 """Behavior tests for the CLI integrity preflight."""
 
-import json
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -68,7 +67,12 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         workflow_runner = Mock(return_value=0)
 
         result, output = self.capture_main(
-            ["run", "--project-dir", str(project_dir)],
+            [
+                "run", "--project-dir", str(project_dir),
+                "--task-file", "task.json",
+                "--agent-id", "literature_review_agent",
+                "--model", "gemini-test-model",
+            ],
             workflow_runner=workflow_runner,
         )
 
@@ -84,7 +88,12 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         workflow_runner = Mock(return_value=0)
 
         result, output = self.capture_main(
-            ["run", "--project-dir", str(project_dir)],
+            [
+                "run", "--project-dir", str(project_dir),
+                "--task-file", "task.json",
+                "--agent-id", "literature_review_agent",
+                "--model", "gemini-test-model",
+            ],
             workflow_runner=workflow_runner,
         )
 
@@ -98,7 +107,12 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         workflow_runner = Mock(return_value=0)
 
         result, output = self.capture_main(
-            ["run", "--project-id", "verified"],
+            [
+                "run", "--project-id", "verified",
+                "--task-file", "task.json",
+                "--agent-id", "literature_review_agent",
+                "--model", "gemini-test-model",
+            ],
             workflow_runner=workflow_runner,
         )
 
@@ -111,7 +125,12 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         self.assertTrue(data_integrity.initialize(project_dir=project_dir))
 
         result, _ = self.capture_main(
-            ["run", "--project-id", "runner_failure"],
+            [
+                "run", "--project-id", "runner_failure",
+                "--task-file", "task.json",
+                "--agent-id", "literature_review_agent",
+                "--model", "gemini-test-model",
+            ],
             workflow_runner=lambda _: False,
         )
 
@@ -123,7 +142,11 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         workflow_runner = Mock(return_value=0)
 
         result, output = self.capture_main(
-            ["run"], workflow_runner=workflow_runner
+            [
+                "run", "--task-file", "task.json",
+                "--agent-id", "literature_review_agent",
+                "--model", "gemini-test-model",
+            ], workflow_runner=workflow_runner
         )
 
         self.assertEqual(result, 1)
@@ -134,23 +157,30 @@ class MainIntegrityPreflightTests(unittest.TestCase):
         self.assertFalse((project_dir / "state.json").exists())
         workflow_runner.assert_not_called()
 
-    def test_default_runtime_uses_the_existing_project_state_store(self):
+    def test_cli_run_invokes_existing_research_runtime_after_preflight(self):
         project_dir, _ = self.make_project("runtime")
         self.assertTrue(data_integrity.initialize(project_dir=project_dir))
 
-        result, output = self.capture_main(
-            ["run", "--project-dir", str(project_dir)]
-        )
+        with patch("main.start_research_runtime", return_value=0) as runtime:
+            result, output = self.capture_main(
+                [
+                    "run",
+                    "--project-dir",
+                    str(project_dir),
+                    "--task-file",
+                    "task.json",
+                    "--agent-id",
+                    "literature_review_agent",
+                    "--model",
+                    "gemini-test-model",
+                ]
+            )
 
-        state_file = project_dir / "state.json"
         self.assertEqual(result, 0)
-        self.assertTrue(state_file.is_file())
-        self.assertEqual(
-            json.loads(state_file.read_text(encoding="utf-8"))["research_id"],
-            "runtime",
+        self.assertIn("No changes detected", output)
+        runtime.assert_called_once_with(
+            project_dir.resolve(), "task.json", "literature_review_agent", "gemini-test-model"
         )
-        self.assertIn("Runtime is ready", output)
-        self.assertIn("No research task was executed", output)
 
 
 if __name__ == "__main__":
