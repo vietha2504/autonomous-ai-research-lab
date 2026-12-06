@@ -4,6 +4,7 @@ from agents.base import AgentResult
 from execution_engine import ExecutionEngine, ExecutionFailed
 from task_manager import TaskManager
 from verification_engine import VerificationEngine
+from governance import GovernanceGate
 
 
 class ResearchRuntime:
@@ -72,6 +73,12 @@ class ResearchRuntime:
 
         if not isinstance(task, dict):
             raise TypeError("Task must be a dictionary.")
+
+        GovernanceGate.authorize(
+            task.get("data_classification"),
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
+        )
 
         title = task.get("title", "Research task")
 

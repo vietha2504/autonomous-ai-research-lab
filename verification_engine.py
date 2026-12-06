@@ -97,6 +97,13 @@ class VerificationEngine:
                 str(item) for item in result.findings
             ),
             "evidence": available_evidence,
+            "data_classification": result.methodology.get("data_classification"),
+            "external_ai_authorized": result.methodology.get(
+                "external_ai_authorized", False
+            ),
+            "privacy_basis_confirmed": result.methodology.get(
+                "privacy_basis_confirmed", False
+            ),
             "instructions": (
                 "Independently critique this research output. "
                 "Identify unsupported claims, methodological weaknesses, "

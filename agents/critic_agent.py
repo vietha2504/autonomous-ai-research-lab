@@ -1,6 +1,7 @@
 ﻿from datetime import datetime, timezone
 
 from agents.base import AgentResult, ResearchAgent
+from governance import GovernanceGate
 
 
 class ResearchCriticAgent(ResearchAgent):
@@ -50,6 +51,13 @@ material demonstrates that verification actually occurred.
         if not isinstance(evidence, list):
             raise ValueError("Evidence must be provided as a list.")
 
+        classification = task.get("data_classification")
+        GovernanceGate.authorize(
+            classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
+        )
+
         prompt = (
             f"Research output to critique:\n{target_output}\n\n"
             f"Available evidence:\n{evidence}\n\n"
@@ -63,7 +71,10 @@ material demonstrates that verification actually occurred.
         response = self.ai_client.generate(
             prompt=prompt,
             model=self.model,
-            system_instruction=self.SYSTEM_INSTRUCTION
+            system_instruction=self.SYSTEM_INSTRUCTION,
+            data_classification=classification,
+            external_ai_authorized=task.get("external_ai_authorized", False),
+            privacy_basis_confirmed=task.get("privacy_basis_confirmed", False)
         )
 
         return AgentResult(
@@ -81,6 +92,9 @@ material demonstrates that verification actually occurred.
             requires_human_review=True,
             methodology={
                 "agent_role": "independent_research_critic",
+                "data_classification": classification,
+                "external_ai_authorized": task.get("external_ai_authorized", False),
+                "privacy_basis_confirmed": task.get("privacy_basis_confirmed", False),
                 "reviewed_agent": task.get("source_agent"),
                 "provider": response.provider,
                 "model": response.model
