@@ -60,10 +60,16 @@ def _resolve_project_dir(project_dir=None, project_id=None):
     return resolved
 
 
+def resolve_project_dir(project_dir=None, *, project_id=None):
+    """Resolve a project using the same safety checks as integrity operations."""
+
+    return _resolve_project_dir(project_dir, project_id)
+
+
 def _project_paths(project_dir=None, project_id=None):
     """Return this project's raw-data, integrity, and manifest paths."""
 
-    project = _resolve_project_dir(project_dir, project_id)
+    project = resolve_project_dir(project_dir, project_id=project_id)
     raw_dir = project / "03_data" / "raw"
     integrity_dir = project / "03_data" / "metadata" / "integrity"
     manifest_file = integrity_dir / "raw_manifest.json"
